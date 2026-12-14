@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-Hant-TW" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff">
+  <title>床墊搬得進去嗎？｜Mattress Fit 3D 搬運試算</title>
+  <meta name="description" content="輸入床墊、電梯或 L 型樓梯的尺寸，看看床墊怎麼搬、哪裡可能卡住。">
+  <link rel="stylesheet" href="./tool.css">
+</head>
+<body>
+<a class="skip" href="#size-panel">跳到尺寸設定</a>
+<header><div class="wrap bar">
+  <div class="brand"><span aria-hidden="true"><i data-lucide="layers" aria-hidden="true"></i></span>Mattress Fit</div>
+  <span class="subbrand">床墊搬運試算</span>
+  <button id="report" class="outlined"><i data-lucide="clipboard-list" aria-hidden="true"></i>查看搬運單</button>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1>床墊搬得進去嗎？</h1><p>幾何模擬僅供參考，搬運與可彎角度請向專業人員確認。</p></div>
+    <div class="switch" role="group" aria-label="搬運方式">
+      <button data-space="elevator" aria-pressed="true">搭電梯</button>
+      <button data-space="stairs" aria-pressed="false">走樓梯</button>
+    </div>
+  </div>
+  <div class="workspace">
+    <section class="workbench" id="workbench" aria-label="搬運模擬">
+      <div class="studio">
+      <div class="viewer">
+        <div class="stage" id="stage">
+          <span id="bend-handle" aria-hidden="true" hidden></span>
+          <span class="contact-label" id="contact-label" aria-hidden="true" hidden></span>
+          <p id="stage-error" class="stage-error" role="status" hidden>這台裝置無法顯示 3D，仍可填尺寸、看結果和複製搬運單。</p>
+        </div>
+        <div class="toolbar">
+          <div class="cameras" role="group" aria-label="切換視角">
+            <button data-camera="angle" aria-pressed="true">立體</button>
+            <button data-camera="top" aria-pressed="false">俯視</button>
+            <button data-camera="side" aria-pressed="false">側面</button>
+          </div>
+          <span id="stage-note" class="sr">拖曳旋轉視角</span>
+          <div class="zoom">
+            <button id="zoom-out" aria-label="縮小" title="縮小"><i data-lucide="zoom-out" aria-hidden="true"></i></button>
+            <button id="zoom-in" aria-label="放大" title="放大"><i data-lucide="zoom-in" aria-hidden="true"></i></button>
+            <button id="fit" aria-label="還原視角" title="還原視角"><i data-lucide="scan" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="play"><i data-lucide="play" aria-hidden="true"></i><i data-lucide="pause" aria-hidden="true"></i><span>試搬看看</span></button>
+        <button id="reset" title="回到起點" aria-label="回到起點"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
+        <div class="timeline">
+          <div class="scrubber">
+            <input id="timeline" type="range" aria-label="搬運進度" min="0" max="1000" value="0">
+            <span id="move-ticks" class="move-ticks" aria-hidden="true" hidden></span>
+            <span id="hit-tick" class="tick" aria-hidden="true" hidden></span>
+          </div>
+          <output class="time" id="time" for="timeline">0%</output>
+        </div>
+      </div>
+      </div>
+      <div id="bend-control" hidden>
+        <div class="bend-heading">
+          <label for="bend-angle">床墊彎曲 <output id="bend-value" for="bend-angle">0°</output></label>
+          <button id="auto-bend" hidden>回到自動試搬</button>
+        </div>
+        <input type="range" id="bend-angle" min="0" max="60" step="1" value="0">
+        <div id="stair-bend-options" class="inputs" hidden>
+          <label>兩端彎向<select id="stair-bend-direction"><option value="-1">轉角內側</option><option value="1">轉角外側</option></select></label>
+        </div>
+        <p class="hint" id="bend-hint"><span id="bend-motion-hint">床墊先平直推到電梯後方對角，再固定床角試彎。</span>滑桿的模擬上限為 <span id="bend-max">60°</span>。</p>
+      </div>
+      <section class="assessment" aria-live="polite" aria-label="試搬結果">
+        <div class="result-icon"><i data-lucide="circle-check" aria-hidden="true"></i><i data-lucide="triangle-alert" aria-hidden="true"></i><i data-lucide="circle-x" aria-hidden="true"></i><i data-lucide="info" aria-hidden="true"></i></div>
+        <div><div class="result-title"><h2 id="assessment-title">正在試搬</h2><span id="sample-label" hidden></span></div><p id="assessment-detail"></p><p id="bend-detail"></p>
+          <button id="jump-hit" hidden><i data-lucide="focus" aria-hidden="true"></i>看卡在哪裡</button>
+          <button id="alternative" hidden><i data-lucide="route" aria-hidden="true"></i>換另一條路試試</button>
+        </div>
+      </section>
+      <div class="route-options" id="route-panel" role="group" aria-label="比較搬法" hidden>
+        <button class="option route" data-route="late" aria-pressed="true"><strong>到平台再轉</strong><small></small></button>
+        <button class="option route" data-route="early" aria-pressed="false"><strong>提早轉彎</strong><small></small></button>
+      </div>
+      <details id="advanced">
+        <summary><i data-lucide="sliders-horizontal" aria-hidden="true"></i>進階設定<span id="mode"></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+        <div class="detail-body">
+          <div class="readings"><span id="status" role="status"></span><span id="pose-reading"></span></div>
+          <div class="actions">
+            <button id="rewind" hidden><i data-lucide="rewind" aria-hidden="true"></i>退回卡住前</button>
+            <button id="manual-toggle" hidden>自己調整搬法</button>
+          </div>
+          <section class="move-editor" id="move-editor" aria-label="電梯動作編排" hidden>
+          <h2 class="move-count" id="move-count">自訂調整 0 次</h2>
+          <div class="actions" id="manual-moves" hidden>
+            <button class="action" type="button" id="add-door">進門前加一步</button>
+            <button class="action" type="button" id="add-inside">進門後加一步</button>
+            <button class="action" type="button" id="add-here">在這裡加一步</button>
+          </div>
+          <div id="step-list" class="step-list" role="group" aria-label="選擇電梯動作"></div></section>
+          <section class="panel" id="angle-panel" aria-labelledby="angle-heading">
+        <div class="angle-heading">
+          <h2 id="angle-heading">微調床墊角度</h2>
+          <div><button type="button" id="remove-move" hidden>移除此步</button><button type="button" id="clear-angles" disabled>恢復原角度</button></div>
+        </div>
+        <label class="angle" for="heading">水平轉向 <output id="heading-value" for="heading">0°</output>
+          <input type="range" id="heading" min="-35" max="35" value="0" step="1">
+        </label>
+        <label class="angle" for="tilt">前端傾斜 <output id="tilt-value" for="tilt">0°</output>
+          <input type="range" id="tilt" min="-30" max="30" value="0" step="1">
+        </label>
+        <div id="translation-controls" hidden>
+          <label class="angle" for="slide-x">左右平移 <output id="slide-x-value" for="slide-x">0 cm</output>
+            <input type="range" id="slide-x" min="-100" max="100" value="0" step="1">
+          </label>
+          <label class="angle" for="slide-z">前後平移 <output id="slide-z-value" for="slide-z">0 cm</output>
+            <input type="range" id="slide-z" min="-150" max="150" value="0" step="1">
+          </label>
+        </div>
+        <p class="hint" id="angle-hint">先停在要調整的位置。調角後按播放，重試這段轉彎。</p></section>
+          <div id="experiment-actions" hidden>
+            <div class="actions">
+              <button id="pivot-mode" aria-pressed="false">只試對角搬法</button>
+              <button id="load-bend-example">載入彎折範例</button>
+            </div>
+            <div class="inputs corner-options" id="corner-options" hidden>
+          <label>電梯支點<select id="pivot-side"><option value="right">右後角</option><option value="left">左後角</option></select></label>
+          <label>弧面方向<select id="bend-direction"><option value="0">自動選擇</option><option value="-1">朝電梯內凸</option><option value="1">朝門外凸</option></select></label></div>
+            <div class="flex-settings" id="flex-settings">
+          <div class="inputs"><label>產品允許彎度（選填，°）<input id="product-bend" type="number" min="0" max="180" step="any" placeholder="未確認"></label></div>
+          <p class="hint">請填原廠確認的彎曲上限。角度指床墊兩端切線的夾角，彎曲方向和支撐方式也要一致。</p>
+        </div>
+          </div>
+        </div>
+      </details>
+    </section>
+    <aside aria-label="尺寸設定">
+      <section id="size-panel" tabindex="-1">
+        <h2>床墊尺寸<span class="unit">公分</span></h2>
+        <div id="size-options" role="group" aria-label="常用床墊尺寸"></div>
+        <div class="inputs count-3"><label>長<input id="length" type="number" inputmode="decimal" min="60" max="300" step="any" value="188" required></label>
+<label>寬<input id="width" type="number" inputmode="decimal" min="30" max="250" step="any" value="182" required></label>
+<label>厚<input id="thickness" type="number" inputmode="decimal" min="2" max="80" step="any" value="21" required></label></div>
+        <p class="hint">連包裝一起搬，請填包裝後的尺寸。</p>
+      </section>
+      <section id="measurements">
+        <h2><span id="space-heading">電梯尺寸</span><button id="guide">怎麼量？</button></h2>
+        <div id="elevator-panel">
+          <div class="inputs count-2"><label>開門寬度<input id="doorWidth" type="number" inputmode="decimal" min="20" max="300" step="any" value="90" required></label>
+<label>開門高度<input id="doorHeight" type="number" inputmode="decimal" min="50" max="400" step="any" value="210" required></label></div>
+          <div class="inputs count-3"><label>電梯內寬<input id="cabinWidth" type="number" inputmode="decimal" min="30" max="400" step="any" value="160" required></label>
+<label>電梯內深<input id="cabinDepth" type="number" inputmode="decimal" min="30" max="400" step="any" value="161" required></label>
+<label>電梯內高<input id="cabinHeight" type="number" inputmode="decimal" min="50" max="400" step="any" value="220" required></label></div>
+          <details id="hallway">
+            <summary>門外走廊<span id="hallway-info"></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+            <div class="inputs count-2"><label>走廊寬度<input id="approachWidth" type="number" inputmode="decimal" min="30" max="400" step="any" value="220" required></label>
+<label>門到對面牆<input id="approachDepth" type="number" inputmode="decimal" min="30" max="500" step="any" value="260" required></label></div>
+            <p class="hint">面對電梯，量左右能移動的寬度，再量門到對面牆的距離。</p>
+          </details>
+        </div>
+        <div id="stair-panel" hidden>
+          <div class="inputs count-2"><label>轉彎前的梯寬<input id="lowerWidth" type="number" inputmode="decimal" min="40" max="300" step="any" value="125" required></label>
+<label>轉彎後的梯寬<input id="upperWidth" type="number" inputmode="decimal" min="40" max="300" step="any" value="115" required></label></div>
+          <div class="inputs count-2"><label>平台寬<input id="platformWidth" type="number" inputmode="decimal" min="40" max="300" step="any" value="140" required></label>
+<label>平台深<input id="platformDepth" type="number" inputmode="decimal" min="40" max="300" step="any" value="140" required></label></div>
+          <label class="follow"><input id="follow-stairs" type="checkbox">平台寬、深先用前後兩段梯寬估算</label>
+        </div>
+        <p class="hint" id="space-hint"></p>
+        <p id="field-error" role="alert" hidden></p>
+      </section>
+      <div class="bottom"><span id="source-note"></span><button id="restore"><i data-lucide="rotate-ccw" aria-hidden="true"></i>還原範例</button></div>
+      <button class="primary" id="see-result">看試搬結果 <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+    </aside>
+  </div>
+  <p class="scope">試算只涵蓋這段路。沿途的門、轉角和搬運人員的站位，還需要師傅現場確認。</p>
+</main>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <form method="dialog"><h2 id="help-title">怎麼量？</h2><button aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button></form>
+  <div id="guide-elevator">
+    <p><b>電梯門</b>門全開時量左右最窄處，再從地板量到門框下緣。</p>
+    <p><b>電梯裡面</b>左右是寬，門檻到後牆是深，地板到最低的燈或天花板是高。扶手、防撞板占掉的空間要扣掉。</p>
+    <p><b>電梯門外</b>面對電梯，量左右能移動的寬度，再量門到對面牆的距離。</p>
+    <p class="hint">模擬假設電梯門在正中間，門外上方沒有障礙物。門外走廊可展開修改。</p>
+  </div>
+  <div id="guide-stairs">
+    <p><b>兩段樓梯</b>從樓下往上看，分別量轉彎前、後最窄的地方。從扶手內側開始量，記得避開柱子。</p>
+    <p><b>轉角平台</b>面向上樓方向，還沒轉彎前，左右是寬，最後一階到前方牆面是深。</p>
+    <p class="hint">這裡只試一次 90° 轉彎。每階高 16、深 30 公分，沒算上方的梁。回字型樓梯請另請師傅評估。</p>
+  </div>
+  <p>拿不準時，可以拍一張包含捲尺刻度的照片，連同搬運單交給師傅。</p>
+</dialog>
+<dialog id="report-dialog" aria-labelledby="report-title">
+  <form method="dialog"><h2 id="report-title">搬運單</h2><button aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button></form>
+  <textarea readonly id="report-text" aria-label="搬運單內容"></textarea>
+  <p id="copy-note" role="status">複製後就能貼到 LINE，請師傅幫忙確認。</p>
+  <button class="primary" id="copy"><i data-lucide="copy" aria-hidden="true"></i>複製搬運單</button>
+</dialog>
+<script type="module" src="./demo.mjs"></script>
+</body></html>
